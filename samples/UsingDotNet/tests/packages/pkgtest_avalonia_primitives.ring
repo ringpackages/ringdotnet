@@ -1,0 +1,73 @@
+# Avalonia: the value types of the layout system (no window, no display): points, sizes, rectangles, thickness, corner radius and matrices
+load "pkg.ring"
+pkgUse("avalonia",[["Avalonia","11.2.3"]],[["Avalonia.Base.dll",["Avalonia","Avalonia.Media"]]])
+pkgImport("avalonia","Avalonia.Base.dll","Avalonia")
+pkgImport("avalonia","Avalonia.Base.dll","Avalonia.Media")
+
+# points
+oPoint = (new Point).@New([ :x = 3, :y = 4 ])
+dnAssert("a point: x",oPoint.X,3)
+dnAssert("a point: y",oPoint.Y,4)
+dnAssert("the text of a point",oPoint.ToString(),"3, 4")
+oParsed = (new Point).Parse("10,20")
+dnAssert("a parsed point",oParsed.X + oParsed.Y,30)
+dnAssert("the distance between two points",(new Point).Distance(oPoint,(new Point).@New([ :x = 0, :y = 0 ])),5)
+dnAssert("a point with another x",oPoint.WithX(9).X,9)
+dnAssert("the original point is the same",oPoint.X,3)
+
+# sizes
+oSize = (new Size).Parse("200,100")
+dnAssert("a size: width",oSize.Width,200)
+dnAssert("a size: height",oSize.Height,100)
+dnAssert("the aspect ratio",oSize.AspectRatio,2)
+dnAssert("a size with another width",oSize.WithWidth(50).Width,50)
+
+# rectangles
+oRect = (new Rect).Parse("10,20,100,50")
+dnAssert("a rectangle: left",oRect.Left,10)
+dnAssert("a rectangle: top",oRect.Top,20)
+dnAssert("a rectangle: right",oRect.Right,110)
+dnAssert("a rectangle: bottom",oRect.Bottom,70)
+dnAssert("the center of a rectangle",oRect.Center.X,60)
+dnAssert("the center of a rectangle: y",oRect.Center.Y,45)
+dnAssert("a rectangle contains a point",oRect.Contains(oPoint),False)
+dnAssert("a rectangle contains its center",oRect.Contains(oRect.Center),True)
+oOther = (new Rect).Parse("60,40,100,100")
+dnAssert("two rectangles intersect",oRect.Intersects(oOther),True)
+oBoth = oRect.Intersect(oOther)
+dnAssert("the intersection: left",oBoth.Left,60)
+dnAssert("the intersection: width",oBoth.Width,50)
+oUnion = oRect.Union(oOther)
+dnAssert("the union: right",oUnion.Right,160)
+dnAssert("the union: bottom",oUnion.Bottom,140)
+oFar = (new Rect).Parse("500,500,10,10")
+dnAssert("rectangles that do not touch",oRect.Intersects(oFar),False)
+oMoved = oRect.Translate((new AvaloniaVector).@New([ :x = 5, :y = 5 ]))
+dnAssert("a moved rectangle",oMoved.Left,15)
+dnAssert("a smaller rectangle",oRect.Deflate(10).Width,80)
+
+# thickness and corners
+oThickness = (new Thickness).Parse("1,2,3,4")
+dnAssert("thickness: left",oThickness.Left,1)
+dnAssert("thickness: bottom",oThickness.Bottom,4)
+dnAssert("thickness is not uniform",oThickness.IsUniform,False)
+dnAssert("a uniform thickness",(new Thickness).Parse("5").IsUniform,True)
+dnAssert("the text of thickness",oThickness.ToString(),"1,2,3,4")
+oCorners = (new CornerRadius).Parse("8")
+dnAssert("a uniform corner radius",oCorners.IsUniform,True)
+dnAssert("a corner",oCorners.TopLeft,8)
+
+# matrices: scale, translate and rotate a point
+oScale = dnStatic("Avalonia.Matrix","CreateScale",[2,3])
+oScaled = oPoint.Transform(oScale)
+dnAssert("a scaled point: x",oScaled.X,6)
+dnAssert("a scaled point: y",oScaled.Y,12)
+oMove = dnStatic("Avalonia.Matrix","CreateTranslation",[10,-4])
+dnAssert("a moved point",oPoint.Transform(oMove).X,13)
+oBack = oScale.Invert()
+dnAssert("the inverse matrix gives the point back",oScaled.Transform(oBack).X,3)
+dnAssert("the identity matrix",oScale.Append(oBack).IsIdentity,True)
+dnAssert("a scale matrix is not the identity",oScale.IsIdentity,False)
+dnAssert("a scale matrix has an inverse",oScale.HasInverse,True)
+
+dnTestSummary()
