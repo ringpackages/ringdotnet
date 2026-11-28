@@ -8,7 +8,12 @@
 # not fail it. The versions are pinned: a test says what works with those versions; tools/dotnettools/auditpackages.ring is for the newest ones.
 load "dotnet.ring"
 
-cPkgHere = currentdir()
+# the folder of this file (a test can run from another folder, and the programs of a sub folder load this file as "../pkg.ring")
+cPkgFile = filename()          # (read once: it names the file that is running when it is read again)
+cPkgHere = dnStatic("System.IO.Path","GetFullPath",[left(cPkgFile,len(cPkgFile) - len("pkg.ring"))])
+if right(cPkgHere,1) = "/" or right(cPkgHere,1) = "\"
+	cPkgHere = left(cPkgHere,len(cPkgHere) - 1)
+ok
 cPkgCache = cPkgHere + "/.cache/"
 aPkgExtra = []          # the DLLs of a package that are not wrapped but are loaded (a native provider ...): a test adds them before pkgUse
 cPkgStamp = ""          # what made the classes of the cache: the generator, the bridge and the classes of the library (see pkgGeneratorStamp)
@@ -36,7 +41,7 @@ func pkgUse cName, aPackages, aWraps
 	if fexists(cFolder + "packages.txt") and read(cFolder + "packages.txt") != cSpec
 		pkgRemoveDir(cFolder)
 	ok
-	if not fexists(cLibs + aWraps[1][1])
+	if not fexists(cLibs + pkgFirstDll(aWraps[1][1]))
 		pkgMakeDir(cFolder)
 		cRefs = ""
 		for aPackage in aPackages
@@ -45,7 +50,7 @@ func pkgUse cName, aPackages, aWraps
 		write(cFolder + "Pkg.csproj",'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework><AssemblyName>Pkg</AssemblyName><SatelliteResourceLanguages>en</SatelliteResourceLanguages></PropertyGroup><ItemGroup>' + cRefs + '</ItemGroup></Project>')
 		write(cFolder + "Empty.cs","class Empty { }")
 		system('dotnet publish "' + cFolder + 'Pkg.csproj" -c Release -o "' + cLibs + '" -nologo -v q ' + pkgQuiet())
-		if not fexists(cLibs + aWraps[1][1])
+		if not fexists(cLibs + pkgFirstDll(aWraps[1][1]))
 			? "SKIPPED: the package " + aPackages[1][1] + " could not be restored (the first run needs nuget.org)"
 			bye
 		ok
@@ -58,7 +63,16 @@ func pkgWrapAndLoad cFolder, aWraps
 
 	cLibs = cFolder + "libs/"
 	for aWrap in aWraps
-		cDll = cLibs + aWrap[1]
+		# one entry can name several DLLs joined with ";" (Avalonia.Base.dll;Avalonia.Controls.dll): they are wrapped in one run, so a namespace that
+		# several of them have (Avalonia) is one set of classes
+		aDlls = str2list(substr(aWrap[1],";",nl))
+		cDll = ""
+		for cOneDll in aDlls
+			if cDll != ""
+				cDll += ";"
+			ok
+			cDll += cLibs + cOneDll
+		next
 		cClasses = cFolder + "classes/"
 		cArgs = ""
 		for cNamespace in aWrap[2]
@@ -68,17 +82,25 @@ func pkgWrapAndLoad cFolder, aWraps
 		cMade = cArgs + "|" + pkgGeneratorStamp()
 		if len(aWrap[2]) > 0 and (not direxists(cClasses) or not fexists(cClasses + aWrap[1] + ".namespaces") or read(cClasses + aWrap[1] + ".namespaces") != cMade)
 			pkgMakeDir(cClasses)
+			cBack = currentdir()
 			chdir(cPkgHere + "/../../../../tools/dotnettools")
 			system(exefilename() + ' wrapassembly.ring "' + cDll + '" "' + cClasses + '"' + cArgs + " " + pkgQuiet())
-			chdir(cPkgHere)
+			chdir(cBack)
 			write(cClasses + aWrap[1] + ".namespaces",cMade)
 		ok
-		dnLoad(cDll)
+		for cOneDll in aDlls
+			dnLoad(cLibs + cOneDll)
+		next
 	next
 	aExtras = pkgExtraDlls(cLibs)
 	for cExtra in aExtras
 		dnLoad(cExtra)
 	next
+
+# the first DLL of an entry of the list of DLLs ("A.dll;B.dll" is two DLLs that are wrapped together)
+func pkgFirstDll cDlls
+
+	return str2list(substr(cDlls,";",nl))[1]
 
 func pkgExtraDlls cLibs
 
@@ -107,10 +129,10 @@ func pkgUseProject cName, cProject, aWraps
 		pkgRemoveDir(cFolder)
 	ok
 	cLibs = cFolder + "libs/"
-	if not fexists(cLibs + aWraps[1][1])
+	if not fexists(cLibs + pkgFirstDll(aWraps[1][1]))
 		pkgMakeDir(cFolder)
 		system('dotnet publish "' + cProjectFolder + '" -c Release -o "' + cLibs + '" -nologo -v q ' + pkgQuiet())
-		if not fexists(cLibs + aWraps[1][1])
+		if not fexists(cLibs + pkgFirstDll(aWraps[1][1]))
 			? "SKIPPED: the helper project " + cProject + " could not be built (the first run needs nuget.org)"
 			bye
 		ok
