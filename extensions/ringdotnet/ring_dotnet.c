@@ -1,19 +1,31 @@
 /*
 **  RingDotNet - .NET Extension for the Ring Programming Language
-**  Hosts the .NET runtime (through hostfxr) inside the Ring process and forwards
-**  requests to the managed bridge (RingDotNet.Bridge.dll).
 **
-**  The extension is intentionally thin. It has these functions:
-**      dotnet_start(cMode)       start the runtime and load the bridge (once; the mode is "", "desktop", "web" or "all")
-**      dotnet_invoke(cRequest)   send one request, get one response (binary-safe strings)
-**      dotnet_info()             path of the hostfxr library that was used
-**      dotnet_callbackrequest(), dotnet_callbackresult(cResult)
-**                                the request of a Ring callback that .NET runs, and its result
-**      dotnet_guard(nHandle), dotnet_unguard(pGuard), dotnet_pending(), dotnet_flush()
-**                                managed pointers: when Ring drops a .NET object, its handle is queued, and the queued
-**                                handles are released in groups
-**  The request/response wire format is described in bridge/Bridge.cs and is
-**  packed/unpacked by libraries/dotnetlib (Ring code).
+**  Hosts the .NET runtime inside the Ring process (through hostfxr) and forwards the calls of Ring to the managed bridge (RingDotNet.Bridge.dll).
+**  The extension does as little as it can: it starts the runtime, packs the arguments of a call, reads the answer and runs the Ring callbacks that
+**  .NET asks for. What depends on the .NET types (which method, which overload, how a value converts) is decided by the bridge. The wire format of a
+**  request and of an answer is described in bridge/Bridge.cs; libraries/dotnetlib (Ring code) packs and unpacks it too.
+**
+**  The Ring functions, by group:
+**    runtime       dotnet_start(cMode)           start the runtime and load the bridge, once (the mode is "", "desktop", "web" or "all")
+**                  dotnet_info()                 the path of the hostfxr library that was used
+**    requests      dotnet_invoke(cRequest)       send one request that Ring has packed, get one response (binary-safe texts)
+**                  dotnet_call, dotnet_callv, dotnet_callo, dotnet_calla, dotnet_callmethod
+**                                                the call of a member, packed and read here (a text or number, nothing, an object, any answer)
+**                  dotnet_isnamed(xValue)        1 for a list of [name, value] pairs (the named arguments of Ring)
+**    typed paths   dotnet_getp, dotnet_setp      a property of a number, a yes/no or a text, without a request text
+**                  dotnet_getps, dotnet_setps    the same for a static property or field
+**                  dotnet_callt, dotnet_calltv, dotnet_calltd, dotnet_calltdv, dotnet_calltd1, dotnet_calltd1v
+**                                                a method whose arguments and answer are numbers, yes/nos and texts
+**                  dotnet_callts, dotnet_calltsv a static method of numbers, yes/nos and texts
+**                                                (when the bridge cannot answer a typed call directly, the generic request is made instead)
+**    lists         dotnet_unpack, dotnet_unpacklist          an answer of the bridge as a Ring list, read in C
+**                  dotnet_tolistok, dotnet_tolistget, dotnet_tolistraw    the items of a collection or an array as a Ring list
+**    callbacks     dotnet_callbackrequest(), dotnet_callbackresult(cResult)
+**                                                the request of a Ring callback that .NET runs, and its result
+**    guards        dotnet_guard(nHandle), dotnet_unguard(pGuard), dotnet_pending(), dotnet_flush()
+**                                                managed pointers: when Ring drops a .NET object, its handle is queued, and the queued
+**                                                handles are released in groups
 */
 
 #ifndef _WIN32
@@ -72,14 +84,18 @@ static void DnCat(char *cOut, size_t nSize, ...)
 #define DN_HDT_LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER 5
 #define DN_UNMANAGEDCALLERSONLY ((const dn_char *) -1)
 
+/* The hosting API of .NET (hostfxr): initialize the runtime for a runtime configuration, get the delegate that loads an assembly and gives back the
+   function pointer of one of its static methods, and close the handle of the initialization */
 typedef int32_t (DN_CALLTYPE *dn_initialize_fn)(const dn_char *cConfig, const void *pParams, void **pHandle);
 typedef int32_t (DN_CALLTYPE *dn_getdelegate_fn)(void *pHandle, int nType, void **pDelegate);
 typedef int32_t (DN_CALLTYPE *dn_close_fn)(void *pHandle);
 typedef int32_t (DN_CALLTYPE *dn_loadassembly_fn)(const dn_char *cAssembly, const dn_char *cType, const dn_char *cMethod, const dn_char *cDelegateType, void *pReserved, void **pDelegate);
+/* The entry points of the bridge for the generic request: Invoke(request) gives a response that Free releases */
 typedef unsigned char *(DN_CALLTYPE *dn_invoke_fn)(const unsigned char *pRequest, int nSize, int *pOutSize);
 typedef void (DN_CALLTYPE *dn_free_fn)(unsigned char *pBuffer);
 
-/* The typed entries of the bridge (Bridge.Typed.cs): a property of a number, a yes/no or a text is read and written without a request text */
+/* The typed entries of the bridge (Bridge.Typed.cs): a property of a number, a yes/no or a text is read and written without a request text.
+   DnTyped is what they answer: a number (also a yes/no) or a text; the status that they return tells which */
 typedef struct {
 	double nNumber ;
 	const unsigned char *pText ;
@@ -102,7 +118,9 @@ typedef int32_t (DN_CALLTYPE *dn_setpropstatict_fn)(const unsigned char *pType, 
 typedef int32_t (DN_CALLTYPE *dn_calltyped_fn)(int64_t nHandle, const unsigned char *pName, int32_t nNameLength, DnTypedArg *pArgs, int32_t nArgs, DnTyped *pResult);
 typedef int32_t (DN_CALLTYPE *dn_calltypedstatic_fn)(const unsigned char *pType, int32_t nTypeLength, const unsigned char *pName, int32_t nNameLength, DnTypedArg *pArgs, int32_t nArgs, DnTyped *pResult);
 
-/* Ring callbacks: the managed side asks us to run the Ring function dnDispatchCallback() */
+/* Ring callbacks: the managed side asks us to run the Ring function dnDispatchCallback(). g_pVM is the VM of the Ring call that is running and g_nDepth the
+   number of calls into .NET that are in progress (a callback is only possible inside one). The request that .NET sends and the result that Ring answers
+   are kept here between the C functions: Ring reads the request with dotnet_callbackrequest() and gives the result with dotnet_callbackresult(). */
 static void *g_pVM = NULL ;
 static int g_nDepth = 0 ;
 static char *g_pCallbackRequest = NULL ;
@@ -110,6 +128,8 @@ static int g_nCallbackRequestSize = 0 ;
 static char *g_pCallbackResult = NULL ;
 static int g_nCallbackResultSize = 0 ;
 
+/* The state of the extension: the runtime was started (and in which mode), the entry points of the bridge that were bound at the start, the path of
+   the hostfxr library that was used and the text of the last error */
 static int g_nStarted = 0 ;
 static int g_nDesktop = 0 ;
 static dn_invoke_fn g_pInvoke = NULL ;
@@ -125,12 +145,13 @@ static dn_calltypedstatic_fn g_pCallTypedStatic = NULL ;
 static char g_cHostFxr[DN_PATHSIZE] = "" ;
 static char g_cError[DN_PATHSIZE] = "" ;
 
+/* Keep a message, and a detail (a path or a code) when there is one, for the error that dotnet_start or dotnet_invoke raises */
 static void ringdotnet_seterror ( const char *cMsg, const char *cDetail )
 {
 	DnCat(g_cError,DN_PATHSIZE,cMsg,cDetail ? ": " : "",cDetail ? cDetail : "",NULL);
 }
 
-/* Folder that contains this extension library (the bridge is deployed next to it) */
+/* The folder that contains this extension library, without a slash at the end (the bridge is deployed next to it): 1 on success */
 static int ringdotnet_modulefolder ( char *cFolder, size_t nSize )
 {
 	char *p, *p2 ;
@@ -173,6 +194,7 @@ static void ringdotnet_tochar ( const char *cSrc, dn_char *cDest, size_t nSize )
 #endif
 }
 
+/* 1 when the file can be opened for reading */
 static int ringdotnet_fileexists ( const char *cPath )
 {
 	FILE *fp = fopen(cPath,"rb");
@@ -183,7 +205,7 @@ static int ringdotnet_fileexists ( const char *cPath )
 	return 0 ;
 }
 
-/* Compare two "major.minor.patch[-tag]" versions, a pre-release is lower than the release */
+/* Compare two "major.minor.patch[-tag]" versions like strcmp (negative, 0 or positive); a pre-release is lower than the release */
 static int ringdotnet_vercmp ( const char *a, const char *b )
 {
 	int x[3] = {0,0,0}, y[3] = {0,0,0}, i ;
@@ -197,7 +219,7 @@ static int ringdotnet_vercmp ( const char *a, const char *b )
 	return (strchr(a,'-') ? 0 : 1) - (strchr(b,'-') ? 0 : 1) ;
 }
 
-/* Search <root>/host/fxr/<highest version>/hostfxr library */
+/* Search <root>/host/fxr/<highest version>/hostfxr library: 1 when it was found (its path is in cOut) */
 static int ringdotnet_findinroot ( const char *cRoot, char *cOut, size_t nSize )
 {
 	char cBest[128] = "", cDir[DN_PATHSIZE] ;
@@ -253,7 +275,7 @@ static int ringdotnet_findinroot ( const char *cRoot, char *cOut, size_t nSize )
 	return ringdotnet_fileexists(cOut) ;
 }
 
-/* Locate hostfxr: DOTNET_ROOT first, then the default install folders */
+/* Locate hostfxr: the folder of DOTNET_ROOT first, then the default install folders of the system */
 static int ringdotnet_findhostfxr ( char *cOut, size_t nSize )
 {
 	const char *cRoot = getenv("DOTNET_ROOT");
@@ -284,6 +306,7 @@ static int ringdotnet_findhostfxr ( char *cOut, size_t nSize )
 	#define DN_SYM(lib,name) dlsym(lib,name)
 #endif
 
+/* Keep the packed result of the callback that runs: a copy of the data, which replaces the result that was kept before */
 static void ringdotnet_setresult ( const char *pData, int nSize )
 {
 	free(g_pCallbackResult);
@@ -294,7 +317,10 @@ static void ringdotnet_setresult ( const char *pData, int nSize )
 	g_nCallbackResultSize = g_pCallbackResult ? nSize : 0 ;
 }
 
-/* Called by the managed bridge: run a Ring callback and return the size of the packed result */
+/* Called by the managed bridge to run a Ring callback, on the thread of the Ring call that is running. With a request: it is kept for
+   dotnet_callbackrequest(), the Ring function dnDispatchCallback() runs to completion (it gives the result with dotnet_callbackresult()), and the packed
+   result is copied to pOut when it fits in nCapacity. Without a request (pRequest is NULL): the bridge asks again for the result of the last callback, with
+   a bigger buffer. The answer is always the size of the result, so the bridge can tell that its buffer was too small. */
 static int DN_CALLTYPE ringdotnet_callback ( const unsigned char *pRequest, int nSize, unsigned char *pOut, int nCapacity )
 {
 	static const char cNoRing[] = "e42:No active Ring call to run the callback in" ;
@@ -308,7 +334,8 @@ static int DN_CALLTYPE ringdotnet_callback ( const unsigned char *pRequest, int 
 			g_nCallbackRequestSize = nSize ;
 			ringdotnet_setresult("z0:",3);
 			{
-				/* Run dnDispatchCallback() to completion (no eval: the code of the callback was compiled when dnCallback() was called) */
+				/* Run dnDispatchCallback() to completion (no eval: the code of the callback was compiled when dnCallback() was called). The stack pointers of the
+				   VM are put back as they were, so that what the callback leaves on the stack does not disturb the Ring call that is in progress */
 				VM *pVM = (VM *) g_pVM ;
 				unsigned int nSP = pVM->nSP, nFuncSP = pVM->nFuncSP ;
 				ring_vm_runcode(pVM,"dnDispatchCallback()");
@@ -323,7 +350,9 @@ static int DN_CALLTYPE ringdotnet_callback ( const unsigned char *pRequest, int 
 	return g_nCallbackResultSize ;
 }
 
-/* Start the runtime and bind the bridge entry points, returns 1 on success */
+/* Start the runtime and bind the entry points of the bridge. It finds the bridge next to this library (or in ../bin), finds hostfxr, initializes the
+   runtime with the runtime configuration of the mode, loads RingDotNet.Bridge.dll and binds its static methods (Invoke, Free, the typed entries and
+   SetCallback, to which the callback above is given). Returns 1 on success, also when the runtime was started before; the reason of a failure is in g_cError */
 static int ringdotnet_startruntime ( const char *cMode )
 {
 	char cFolder[DN_PATHSIZE], cPath[DN_PATHSIZE], cNum[32] ;
@@ -344,7 +373,7 @@ static int ringdotnet_startruntime ( const char *cMode )
 	}
 	DnCat(cPath,DN_PATHSIZE,cFolder,"/",DN_BRIDGE_ASSEMBLY,NULL);
 	if ( ! ringdotnet_fileexists(cPath) ) {
-		/* On Linux and macOS the library is in ring/lib and the package files (the bridge, the other assemblies) are in ring/bin */
+		/* On Linux and macOS the library is in ring/lib and the files of the package (the bridge, the other assemblies) are in ring/bin */
 		DnCat(cPath,DN_PATHSIZE,cFolder,"/../bin/",DN_BRIDGE_ASSEMBLY,NULL);
 		if ( ringdotnet_fileexists(cPath) ) {
 			DnCat(cPath,DN_PATHSIZE,cFolder,"/../bin",NULL);
@@ -379,7 +408,7 @@ static int ringdotnet_startruntime ( const char *cMode )
 	if ( cMode && ((strcmp(cMode,"desktop") == 0) || (strcmp(cMode,"all") == 0)) ) {
 		DnCat(cPath,DN_PATHSIZE,cFolder,"/",(strcmp(cMode,"all") == 0) ? DN_ALL_CONFIG : DN_DESKTOP_CONFIG,NULL);
 	#ifdef _WIN32
-		/* Windows Forms needs the thread that runs the UI to be an STA thread */
+		/* Windows Forms and WPF need the thread that runs the UI to be an STA thread: it is the thread of Ring */
 		CoInitializeEx(NULL,COINIT_APARTMENTTHREADED);
 	#endif
 	} else if ( cMode && (strcmp(cMode,"web") == 0) ) {
@@ -527,10 +556,10 @@ RING_FUNC(ring_dotnet_start)
 }
 
 /*
-**  Guards: a Ring object that owns a .NET handle keeps a managed C pointer (a "guard") with the number of the handle. Ring frees the
-**  pointer when the last copy of the object is gone, and the number is put in a list. The list is sent to the bridge (one request for
-**  many handles) by the next dotnet_invoke() once it has 32 handles (or by dotnet_flush()): the free function itself never calls .NET, because Ring may run
-**  it at any moment, even when the program ends.
+**  Guards: a Ring object that owns a .NET handle keeps a managed C pointer (a "guard") with the number of the handle. Ring frees the pointer when
+**  the last copy of the object is gone, and the free function puts the number in a list. The list is sent to the bridge (one request for many handles)
+**  by the next dotnet_invoke() once it has DN_FLUSH_AT handles, or by dotnet_flush(). The free function itself never calls .NET, because Ring may run it at
+**  any moment, even when the program ends.
 */
 typedef struct { double nHandle ; } DNGuard ;
 static double *g_aPending = NULL ;
@@ -557,7 +586,7 @@ static void ringdotnet_freeguard ( void *pState, void *pPointer )
 	free(pGuard);
 }
 
-/* send the handles of the objects that were freed: releasemany(n1,n2,...) */
+/* Send the queued handles of the objects that were freed to the bridge in one request, releasemany(n1,n2,...), and empty the queue */
 static void ringdotnet_flushpending ( void )
 {
 	char *pRequest, *p ;
@@ -635,7 +664,8 @@ RING_FUNC(ring_dotnet_pending)
 	RING_API_RETNUMBER(g_nPending);
 }
 
-/* dotnet_invoke(cRequest) --> cResponse */
+/* dotnet_invoke(cRequest) --> cResponse: one request that Ring has packed (dnSend in libraries/dotnetlib), one response. g_pVM and g_nDepth are set while
+   .NET works, so that a Ring callback can run during the call; the queued handles are released first when there are enough of them */
 RING_FUNC(ring_dotnet_invoke)
 {
 	unsigned char *pOut ;
@@ -653,7 +683,7 @@ RING_FUNC(ring_dotnet_invoke)
 		RING_API_ERROR(g_cError);
 		return ;
 	}
-	/* Keep the output order between Ring (C stdio) and .NET (Console) */
+	/* Keep the order of the output of Ring (C stdio) and of .NET (Console) */
 	fflush(stdout);
 	if ( g_nPending >= DN_FLUSH_AT ) {
 		ringdotnet_flushpending();
@@ -1674,7 +1704,7 @@ RING_FUNC(ring_dotnet_calltsv)
 	ringdotnet_callstatic(pPointer,DN_MODE_VOID);
 }
 
-/* 1 for a list of [name, value] pairs, the way Ring passes named arguments: [ :server = "x", :port = 80 ]  ([] too); an object is not one */
+/* 1 for a list of [name, value] pairs, the way Ring passes named arguments: [ :server = "x", :port = 80 ], and for an empty list; an object is not one */
 static int dn_listisnamed ( List *pList )
 {
 	unsigned int x, nSize ;
@@ -1695,7 +1725,7 @@ static int dn_listisnamed ( List *pList )
 	return 1 ;
 }
 
-/* dotnet_isnamed(xValue): 1 for a list of [name, value] pairs, the way Ring passes named arguments: [ :server = "x", :port = 80 ]  ([] too) */
+/* dotnet_isnamed(xValue): the test above for a Ring value (0 for a value that is not a list) */
 RING_FUNC(ring_dotnet_isnamed)
 {
 	if ( (RING_API_PARACOUNT != 1) || (! RING_API_ISLIST(1)) ) {
@@ -1705,13 +1735,13 @@ RING_FUNC(ring_dotnet_isnamed)
 	RING_API_RETNUMBER(dn_listisnamed(RING_API_GETLIST(1)));
 }
 
-/* dotnet_callbackrequest() --> the packed request of the running callback (function name, arguments) */
+/* dotnet_callbackrequest() --> the packed request of the callback that runs: the name of the Ring function and its arguments (dnDispatchCallback reads it) */
 RING_FUNC(ring_dotnet_callbackrequest)
 {
 	RING_API_RETSTRING2(g_pCallbackRequest ? g_pCallbackRequest : "",g_pCallbackRequest ? g_nCallbackRequestSize : 0);
 }
 
-/* dotnet_callbackresult(cPackedResult) */
+/* dotnet_callbackresult(cPackedResult): the answer of the callback that runs, packed like any other item; it goes back to .NET when dnDispatchCallback ends */
 RING_FUNC(ring_dotnet_callbackresult)
 {
 	if ( (RING_API_PARACOUNT != 1) || (! RING_API_ISSTRING(1)) ) {
