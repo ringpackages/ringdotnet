@@ -1,4 +1,4 @@
-# Snake: the arrow keys steer the snake, it grows when it eats the food and the game ends when it hits a wall or itself
+# Snake: the arrow keys (or W A S D) steer the snake, it grows when it eats the food and the game ends when it hits a wall or itself
 
 load "../../avalonia.ring"
 avUse()
@@ -74,11 +74,19 @@ func keyDown cKey
 	switch cKey
 	on "Left"
 		turn(-1,0)
+	on "A"
+		turn(-1,0)
 	on "Right"
+		turn(1,0)
+	on "D"
 		turn(1,0)
 	on "Up"
 		turn(0,-1)
+	on "W"
+		turn(0,-1)
 	on "Down"
+		turn(0,1)
+	on "S"
 		turn(0,1)
 	on "Space"
 		if lOver

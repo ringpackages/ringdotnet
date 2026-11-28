@@ -25,13 +25,11 @@ func selfTest
 	dnAssert("the snake ate the food",nScore,1)
 	dnAssert("the snake is longer",len(aSnake),4)
 	dnAssert("new food was placed",aFood[1] != 12 or aFood[2] != 6,True)
-	# the real key event of the window
-	oKey = new KeyEventArgs()
-	oKey.RoutedEvent = oWindow.KeyDownEvent
-	oKey.Key = "Right"
-	oWindow.RaiseEvent(oKey)
+	# the real key event of the window: the snake goes up, D turns it to the right
+	nColumn = aSnake[1][1]
+	pressKey("D")
 	move()
-	dnAssert("a key event of the window turned the snake",aSnake[1][1],13)
+	dnAssert("a key event of the window turned the snake to the right",aSnake[1][1],nColumn + 1)
 	# a wall ends the game
 	aFood = [0,0]
 	for nStep = 1 to 30
@@ -42,3 +40,10 @@ func selfTest
 	keyDown("Space")
 	dnAssert("space starts a new game",lOver,False)
 	dnAssert("the score is zero again",nScore,0)
+
+func pressKey cName
+
+	oKey = new KeyEventArgs()
+	oKey.RoutedEvent = oWindow.KeyDownEvent
+	oKey.Key = cName
+	oWindow.RaiseEvent(oKey)
