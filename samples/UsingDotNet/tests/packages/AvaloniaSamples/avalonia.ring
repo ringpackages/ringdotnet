@@ -92,6 +92,27 @@ func avMargin  nLeft, nTop, nRight, nBottom
 
 	return (new Thickness).@New([ :left = nLeft, :top = nTop, :right = nRight, :bottom = nBottom ])
 
+# A vertical stack panel with a space between the children and a margin around them
+func avStack  nSpacing, nMargin
+
+	av_oStack = new StackPanel()
+	av_oStack.Spacing = nSpacing
+	av_oStack.Margin = avThickness(nMargin)
+	return av_oStack
+
+# A horizontal stack panel with a space between the children
+func avRow  nSpacing
+
+	av_oRow = new StackPanel()
+	av_oRow.Orientation = "Horizontal"
+	av_oRow.Spacing = nSpacing
+	return av_oRow
+
+# Click a button (or a menu item) the way a user does: its Click event is raised (the checks of the programs use it)
+func avClick  oControl
+
+	oControl.RaiseEvent((new RoutedEventArgs).@New([ :routedEvent = oControl.ClickEvent ]))
+
 # ---------------------------------------------------------------- running and testing
 
 # True when the program was started with --selftest: it drives itself and exits
