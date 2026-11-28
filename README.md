@@ -10,7 +10,7 @@ The .NET base class library, Windows Forms, WPF, ASP.NET Core, Entity Framework 
 ringpm install ringdotnet from ringpackages
 ```
 
-RingDotNet includes over one million lines of generated Ring code, more than 6,000 pages of documentation, and a large collection of samples and applications.
+RingDotNet includes over one million lines of generated Ring code, more than 7,000 pages of documentation, and a large collection of samples and applications.
 
 The package is tested with Ring 1.28 and .NET 9. 
 
