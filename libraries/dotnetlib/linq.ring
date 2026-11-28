@@ -8,6 +8,24 @@
 	arguments and returns the result).
 */
 
+# Call System.Linq.Enumerable.<cName> (the type is found in the System.Linq assembly)
+func dnLinq  cName, aArguments
+	return dnRequest("call",dnJoin([dnTypeCached("System.Linq.Enumerable, System.Linq"),cName],aArguments))
+
+# Ring code (or a function name) as a callback
+func dnCode  xCode
+	if isstring(xCode)
+		return dnCallback(xCode)
+	ok
+	return xCode
+
+# The source of another query (a DotNetQuery, a Ring list or a .NET object)
+func dnQuerySource  oOther
+	if isobject(oOther) and isattribute(oOther,"oSource")
+		return oOther.oSource
+	ok
+	return oOther
+
 # A query on a Ring list or a .NET collection: dnQuery(aList).Where("...").ToList()
 func dnQuery  xSource
 	return new DotNetQuery(xSource)
@@ -181,21 +199,3 @@ class DotNetQuery
 			return ToList()
 		ok
 		return new DotNetQuery(dnLinq("Select",[oSource,dnCode(cCode)])).ToList()
-
-# Call System.Linq.Enumerable.<cName> (the type is found in the System.Linq assembly)
-func dnLinq  cName, aArguments
-	return dnRequest("call",dnJoin([dnTypeCached("System.Linq.Enumerable, System.Linq"),cName],aArguments))
-
-# Ring code (or a function name) as a callback
-func dnCode  xCode
-	if isstring(xCode)
-		return dnCallback(xCode)
-	ok
-	return xCode
-
-# The source of another query (a DotNetQuery, a Ring list or a .NET object)
-func dnQuerySource  oOther
-	if isobject(oOther) and isattribute(oOther,"oSource")
-		return oOther.oSource
-	ok
-	return oOther

@@ -45,6 +45,17 @@ func webPlain  xValue
 	ok
 	return xValue
 
+# Compile once a function that calls the handler with the current request (see dnCallback)
+func webWrapper  cHandler
+	wb_nPos = find(aDotNetCallbacks,"web:" + cHandler,1)
+	if wb_nPos = 0
+		wb_cName = "dnweb" + (len(aDotNetCallbacks) + 1)
+		eval("func " + wb_cName + nl + "xWebResponse = " + cHandler + "(oWebRequest)" + nl)
+		aDotNetCallbacks + ["web:" + cHandler,wb_cName]
+		wb_nPos = len(aDotNetCallbacks)
+	ok
+	return aDotNetCallbacks[wb_nPos][2]
+
 # One request as Ring sees it
 class RingRequest
 
@@ -194,14 +205,3 @@ class WebServer
 	func close
 		wb_lRunning = false
 		dnRequest("call",[wb_oServer,"Stop"])
-
-# Compile once a function that calls the handler with the current request (see dnCallback)
-func webWrapper  cHandler
-	wb_nPos = find(aDotNetCallbacks,"web:" + cHandler,1)
-	if wb_nPos = 0
-		wb_cName = "dnweb" + (len(aDotNetCallbacks) + 1)
-		eval("func " + wb_cName + nl + "xWebResponse = " + cHandler + "(oWebRequest)" + nl)
-		aDotNetCallbacks + ["web:" + cHandler,wb_cName]
-		wb_nPos = len(aDotNetCallbacks)
-	ok
-	return aDotNetCallbacks[wb_nPos][2]
