@@ -80,10 +80,10 @@ oWindow.Height = 300
 oWindow.Content = oPanel
 dnAssert("the title of a window",oWindow.Title,"Ring window")
 dnAssert("the content of a window",oWindow.Content.Children.Count,2)
-oWindow.callMethod("Show",[])
+oWindow.Show([])
 dnAssert("the window has its size",oWindow.Width,400)
 dnAssert("the window is visible",oWindow.IsVisible,True)
-oWindow.callMethod("Close",[])
+oWindow.Close([])
 dnAssert("the window is closed",oWindow.IsVisible,False)
 
 dnTestSummary()

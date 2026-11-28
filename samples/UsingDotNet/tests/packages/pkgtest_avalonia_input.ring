@@ -23,10 +23,10 @@ oSecond = new TextBox()
 oPanel.Children.Add(oFirst)
 oPanel.Children.Add(oSecond)
 oWindow.Content = oPanel
-oWindow.callMethod("Show",[])
+oWindow.Show([])
 cWindow = "Avalonia.Headless.HeadlessWindowExtensions"
 
-oFirst.callMethod("Focus",[])
+oFirst.Focus([])
 dnAssert("the first box has the focus",oFirst.IsFocused,True)
 dnAssert("the second box has not",oSecond.IsFocused,False)
 dnStatic(cWindow,"KeyTextInput",[oWindow,"Hello"])
@@ -36,14 +36,14 @@ dnAssert("the other box is empty",oSecond.Text.isNull(),True)
 dnAssert("the caret is after the text",oFirst.CaretIndex,10)
 
 # the focus moves: the text goes to the other box
-oSecond.callMethod("Focus",[])
+oSecond.Focus([])
 dnAssert("the second box has the focus now",oSecond.IsFocused,True)
 dnStatic(cWindow,"KeyTextInput",[oWindow,"second"])
 dnAssert("the text went to the second box",oSecond.Text,"second")
 dnAssert("the first box is not changed",oFirst.Text,"Hello Ring")
 
 # typing replaces the selected text
-oFirst.callMethod("Focus",[])
+oFirst.Focus([])
 oFirst.SelectionStart = 6
 oFirst.SelectionEnd = 10
 dnAssert("the selection",oFirst.SelectedText,"Ring")
@@ -54,7 +54,7 @@ dnAssert("the selection was replaced",oFirst.Text,"Hello World")
 oLimited = new TextBox()
 oLimited.MaxLength = 4
 oPanel.Children.Add(oLimited)
-oLimited.callMethod("Focus",[])
+oLimited.Focus([])
 dnStatic(cWindow,"KeyTextInput",[oWindow,"abcdefgh"])
 dnAssert("a text longer than the limit is cut",oLimited.Text,"abcd")
 
@@ -63,9 +63,9 @@ oLocked = new TextBox()
 oLocked.Text = "fixed"
 oLocked.IsReadOnly = True
 oPanel.Children.Add(oLocked)
-oLocked.callMethod("Focus",[])
+oLocked.Focus([])
 dnStatic(cWindow,"KeyTextInput",[oWindow,"more"])
 dnAssert("a read only box keeps its text",oLocked.Text,"fixed")
 
-oWindow.callMethod("Close",[])
+oWindow.Close([])
 dnTestSummary()

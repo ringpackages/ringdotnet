@@ -30,16 +30,16 @@ dnAssert("a color that is not valid raises an error",lError,1)
 
 # HSL and HSV
 oRed = (new Color).FromRgb(255,0,0)
-oHsl = oRed.callMethod("ToHsl",[])
+oHsl = oRed.ToHsl([])
 dnAssert("red in HSL: hue",oHsl.H,0)
 dnAssert("red in HSL: saturation",oHsl.S,1)
 dnAssert("red in HSL: lightness",oHsl.L,0.5)
-oHsv = oRed.callMethod("ToHsv",[])
+oHsv = oRed.ToHsv([])
 dnAssert("red in HSV: value",oHsv.V,1)
-oGreen = (new HslColor).FromHsl(120,1,0.5).callMethod("ToRgb",[])
+oGreen = (new HslColor).FromHsl(120,1,0.5).ToRgb([])
 dnAssert("green from HSL: green",oGreen.G,255)
 dnAssert("green from HSL: red",oGreen.R,0)
-oBlue = (new HsvColor).FromHsv(240,1,1).callMethod("ToRgb",[])
+oBlue = (new HsvColor).FromHsv(240,1,1).ToRgb([])
 dnAssert("blue from HSV",oBlue.B,255)
 
 # brushes
