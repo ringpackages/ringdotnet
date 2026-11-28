@@ -212,7 +212,6 @@
 <a href="tut-164-sound.html">Sound</a>
 <a href="tut-163-native.html">Native DLLs</a>
 <a href="tut-171-csv-to-excel.html">A project: from CSV to Excel</a>
-<a href="ml-chess.html" class="cur">Machine learning: the chess end game</a>
 <h4>Tutorials: Testing and release</h4>
 <a href="tut-161-common-errors.html">Common mistakes</a>
 <a href="tut-166-systems.html">More than one system</a>
@@ -231,9 +230,6 @@
 <a href="gallery-apps.html">Applications</a>
 <a href="wpf.html">WPF</a>
 <a href="gallery-wpf.html">WPF samples</a>
-<a href="avalonia.html">Avalonia</a>
-<a href="gallery-avalonia.html">Avalonia samples</a>
-<a href="gallery-avalonia-apps.html">Avalonia applications</a>
 <h4>Guide: web and data</h4>
 <a href="aspnet.html">ASP.NET Core</a>
 <a href="ef.html">Entity Framework Core</a>
@@ -244,6 +240,11 @@
 <h4>Testing and limits</h4>
 <a href="testing.html">Testing</a>
 <a href="rules-and-limits.html">Rules and limits</a>
+<h4>More Packages</h4>
+<a href="ml-chess.html" class="cur">Machine learning: the chess end game</a>
+<a href="avalonia.html">Avalonia</a>
+<a href="gallery-avalonia.html">Avalonia samples</a>
+<a href="gallery-avalonia-apps.html">Avalonia applications</a>
 <h4>Reference</h4>
 <a href="reference.html">Function index</a>
 <a href="api.html">Class reference</a>
@@ -328,7 +329,7 @@ white king e4, white rook e1, black king h8:
 <p>The window and the three programs share <code>chesslib.ring</code>. <code>chessTrainAll()</code> trains, tests and saves every algorithm, and calls a function of the program after each one (<code>train.ring</code> prints a line, the window moves a progress bar); <code>chessModels()</code> reads <code>models/index.txt</code>; <code>chessPredictOne()</code> answers for a position. Each model is loaded once, when the first position needs it. The window tests itself (<code>ring ChessEndgame.ring --selftest</code>): it drags pieces with the mouse functions, filters and pages the data, asks the models, and trains if there are no models.</p>
 <h2 id="the-test-of-the-example">The test of the example<a class="anchor" href="#the-test-of-the-example">#</a></h2>
 <p><code>samples/UsingDotNet/tests/packages/pkgtest_mlnet_chess.ring</code> runs the three programs the way a user does: <code>train.ring --quick</code>, <code>evaluate.ring</code> and <code>predict.ring</code>. It checks the 70 / 30 split (the number of positions in each file, and that no position is in both), that the models are saved and ranked, that the saved model gives the accuracy that the training measured, and the answers for positions, for a position and the same position turned half a turn (the answer is the same), for another model, and for positions that are not positions (two pieces on a square, kings that touch). The window has its own checks.</p>
-<div class="pager"><a href="tut-171-csv-to-excel.html"><small>Previous</small>A project: from CSV to Excel</a><a class="next" href="tut-161-common-errors.html"><small>Next</small>Common mistakes</a></div>
+<div class="pager"><a href="rules-and-limits.html"><small>Previous</small>Rules and limits</a><a class="next" href="avalonia.html"><small>Next</small>Avalonia</a></div>
 <footer class="site">RingDotNet — use .NET classes and methods from Ring programs. Screenshots and output on these pages come from the real samples.</footer>
 </article>
 <aside class="toc" id="toc"></aside>
