@@ -42,7 +42,7 @@ rungroup() {
 	PARALLEL=$(mktemp)
 	while IFS='|' read -r KIND DIR FILE LABEL; do
 		if [ "$(basename "$(dirname "$DIR")")" = "applications" ]; then USES=$(grep -rlE "Clipboard|uiSendKeys|uiGameKeys|uiInputKeys" "$DIR" 2>/dev/null); else USES=$(grep -lE "Clipboard|uiSendKeys|uiGameKeys|uiInputKeys|dotnet publish|dotnet build" "$DIR/$FILE" 2>/dev/null); fi
-		if [ "$KIND" = "p" ]; then USES=package; fi
+		if [ "$KIND" = "p" ] || [ "$KIND" = "a" ]; then USES=package; fi
 		if [ -n "$USES" ]; then echo "$KIND|$DIR|$FILE|$LABEL" >> "$SERIAL"; else echo "$KIND|$DIR|$FILE|$LABEL" >> "$PARALLEL"; fi
 	done < "$LIST"
 	xargs -P "$JOBS" -I{} sh "$HERE/runone.sh" "{}" < "$PARALLEL" | tee -a "$RESULT"
@@ -61,6 +61,11 @@ fi
 if [ "$QUICK" = "0" ] && [ "$PACKAGES" = "1" ]; then
 	# 1b. the package tests: real programs against NuGet packages (one after the other: they restore and wrap)
 	for f in "$HERE"/packages/pkgtest_*.ring; do [ -f "$f" ] && echo "p|$HERE/packages|$(basename "$f")|packages/$(basename "$f")" >> "$LIST"; done
+	# the Avalonia samples and applications (packages/AvaloniaSamples): programs with a window that run themselves; on Linux they need a display
+	if [ "$(uname)" != "Linux" ] || [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; then
+		for f in "$HERE"/packages/AvaloniaSamples/*.ring; do [ -f "$f" ] && [ "$(basename "$f")" != "avalonia.ring" ] && echo "a|$HERE/packages/AvaloniaSamples|$(basename "$f")|packages/AvaloniaSamples/$(basename "$f")" >> "$LIST"; done
+		for d in "$HERE"/packages/AvaloniaSamples/apps/*/; do d="${d%/}"; n=$(basename "$d"); [ -f "$d/$n.ring" ] && echo "a|$d|$n.ring|packages/AvaloniaSamples/apps/$n" >> "$LIST"; done
+	fi
 	rungroup
 	# the build servers that dotnet publish leaves running take the processor for a while: the programs that type keys into windows need it
 	dotnet build-server shutdown > /dev/null 2>&1

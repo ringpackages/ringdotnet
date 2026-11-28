@@ -4,6 +4,7 @@
 #   kind t   a test or an introduction sample: it must not print an error or a FAIL: line
 #   kind s   a program that runs itself with --selftest and must print SELFTEST OK
 #   kind n   a tutorial without a window: it must run without an error
+#   kind a   an Avalonia sample (tests/packages/AvaloniaSamples): it runs itself with --selftest like kind s, after the packages were restored (the first run needs nuget.org: SKIPPED when it cannot)
 #   kind p   a package test (tests/packages): it must print TESTS: n passed, 0 failed, or SKIPPED when the packages cannot be restored
 IFS='|' read -r KIND DIR FILE LABEL <<EOF
 $1
@@ -30,6 +31,19 @@ case "$KIND" in
 		else
 			printf '%s
 ' "ok      $LABEL  $(echo "$OUT" | grep '^TESTS:')"
+		fi
+		;;
+	a)
+		OUT=$(cd "$DIR" && timeout 900 "$RING" "$FILE" --selftest 2>&1)
+		if echo "$OUT" | grep -q "^SKIPPED"; then
+			printf '%s
+' "skipped $LABEL  $(echo "$OUT" | grep '^SKIPPED' | head -1)"
+		elif echo "$OUT" | grep -q "SELFTEST OK" && ! echo "$OUT" | grep -q -e "Error (R" -e "rror (C" -e "^Line [0-9]* DotNet Error" -e "FAIL"; then
+			printf '%s
+' "ok      $LABEL  $(echo "$OUT" | grep SELFTEST)"
+		else
+			printf '%s
+' "FAILED  $LABEL" "$(echo "$OUT" | head -5)"
 		fi
 		;;
 	s)
