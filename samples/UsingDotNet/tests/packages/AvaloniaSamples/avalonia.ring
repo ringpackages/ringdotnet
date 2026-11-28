@@ -87,6 +87,11 @@ func avThickness  nSize
 
 	return (new Thickness).@New([ :uniformLength = nSize ])
 
+# A thickness with a size for each side: avMargin(left,top,right,bottom)
+func avMargin  nLeft, nTop, nRight, nBottom
+
+	return (new Thickness).@New([ :left = nLeft, :top = nTop, :right = nRight, :bottom = nBottom ])
+
 # ---------------------------------------------------------------- running and testing
 
 # True when the program was started with --selftest: it drives itself and exits
