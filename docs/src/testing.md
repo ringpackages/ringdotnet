@@ -28,7 +28,7 @@ sh samples/UsingDotNet/tests/run.sh ring.exe --quick
 
 Options: `--no-packages` leaves out the package tests, `--packages-only` runs only them, `--jobs N` runs N programs at the same time (`--jobs 1` runs them one after the other, which is easier to read when something fails), and `--show` keeps the windows visible so you can watch them (or set the environment variable `RINGDOTNET_SHOW`). Run everything before a commit.
 
-On **Linux** the same script runs the tests, the samples and the package tests; the Windows Forms and WPF programs are the only ones that cannot pass there, because they need the Windows Desktop runtime. The package tests restore the packages again for the system (a package with a native library has one for each system), so the cache of one system is not used by the other.
+On **Linux** the same script runs the tests, the samples and the package tests; the Windows Forms and WPF programs are the only ones that cannot pass there, because they need the Windows Desktop runtime. The Avalonia samples and applications run there when the computer has a display, and they need the system libraries `libICE` and `libSM` (on Debian and Ubuntu: `sudo apt install libice6 libsm6`). The package tests restore the packages again for the system (a package with a native library has one for each system), so the cache of one system is not used by the other.
 
 | Test file | Covers |
 |---|---|

@@ -9,6 +9,8 @@ ring 02_button_click.ring
 
 The first run restores the Avalonia packages from nuget.org and makes the Ring classes of them (a few minutes, once); the next runs only load them. A program that runs with `--selftest` checks itself and closes: `ring 02_button_click.ring --selftest` prints `SELFTEST OK`. The checks of a program are in `selftest/<program>.ring`.
 
+On Linux the programs need a display and the system libraries `libICE` and `libSM` (Debian and Ubuntu: `sudo apt install libice6 libsm6`).
+
 ## The helpers
 
 `avalonia.ring` is loaded by every program (`load "avalonia.ring"`, in an application `load "../../avalonia.ring"`):

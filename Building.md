@@ -63,7 +63,7 @@ Before running either command, unset `RING_HOME` and put `ringdotnet/bin` on `PA
 - Generator checks (about 1.5 minutes): `ring tools/dotnettools/checkgenerator.ring`
 - Test suite: `sh samples/UsingDotNet/tests/run.sh <path-to-ring>`. Add `--quick` for about 50 seconds; the full run takes about 10 minutes. It prints `N failed`.
 
-On Linux, WinForms and WPF programs do not work, so the suite reports them as failed.
+On Linux, WinForms and WPF programs do not work, so the suite reports them as failed. The Avalonia samples and applications (`samples/UsingDotNet/tests/packages/AvaloniaSamples`) run on Linux when there is a display (`DISPLAY` or `WAYLAND_DISPLAY`); Avalonia also needs the system libraries `libICE` and `libSM` (on Debian and Ubuntu: `sudo apt install libice6 libsm6`), without them a program stops with `Unable to load shared library 'libICE.so.6'`.
 
 ### 6. Pack for release
 
