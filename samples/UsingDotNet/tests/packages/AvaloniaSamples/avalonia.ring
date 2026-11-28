@@ -162,3 +162,9 @@ func avLater  cCode
 	av_oLater.Interval = dnStatic("System.TimeSpan","FromMilliseconds",[1])
 	av_oLater.setTickEvent("av_oLater.Stop()" + nl + cCode)
 	av_oLater.Start()
+
+# Run what is waiting in the queue of the loop of the application (some events, as the TextChanged event of a text box, are raised from the queue,
+# so a check that changes a text and then looks at what the event did calls avPump() first)
+func avPump
+
+	dnStatic("Avalonia.Threading.Dispatcher","get_UIThread",[]).RunJobs([])
