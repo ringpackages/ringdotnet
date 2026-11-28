@@ -31,7 +31,7 @@ func avUse
 	aNamespaces = ["Avalonia","Avalonia.Media","Avalonia.Media.Imaging","Avalonia.Threading","Avalonia.Layout","Avalonia.Input","Avalonia.Interactivity",
 		"Avalonia.Controls","Avalonia.Controls.Primitives","Avalonia.Controls.Shapes","Avalonia.Controls.Documents","Avalonia.Controls.Templates","Avalonia.Controls.Notifications","Avalonia.Styling","Avalonia.Platform","Avalonia.Data","Avalonia.Collections"]
 	pkgUse("avaloniadesktop",[["Avalonia","11.2.3"],["Avalonia.Desktop","11.2.3"],["Avalonia.Themes.Fluent","11.2.3"]],
-		[["Avalonia.Base.dll;Avalonia.Controls.dll",aNamespaces],["Avalonia.Themes.Fluent.dll",["Avalonia.Themes.Fluent"]],["Avalonia.Desktop.dll",[]],
+		[["Avalonia.Base.dll;Avalonia.Controls.dll;Avalonia.Markup.dll",aNamespaces],["Avalonia.Themes.Fluent.dll",["Avalonia.Themes.Fluent"]],["Avalonia.Desktop.dll",[]],
 		["Avalonia.Win32.dll",[]],["Avalonia.X11.dll",[]],["Avalonia.Native.dll",[]],["Avalonia.FreeDesktop.dll",[]],["Avalonia.Skia.dll",[]],
 		["SkiaSharp.dll",[]],["HarfBuzzSharp.dll",[]]])
 	for cNamespace in aNamespaces
