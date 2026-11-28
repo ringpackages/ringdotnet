@@ -346,6 +346,29 @@ func galleryHtml cKind
 			cSrc = readText(cFolder + "/" + cFile)
 			aItems + [prettyName(cBase),firstComment(cSrc),cKind + "-" + cBase + ".png",cSrc,"ring samples/UsingDotNet/" + cSub + "/" + cFile]
 		next
+	but cKind = "avalonia"
+		# the Avalonia samples: the numbered programs of tests/packages/AvaloniaSamples
+		cFolder = rootFolder() + "/samples/UsingDotNet/tests/packages/AvaloniaSamples"
+		aLoop5 = listNames(cFolder)
+		for cFile in aLoop5
+			if not hasSuffix(cFile,".ring") or cFile = "avalonia.ring"
+				loop
+			ok
+			cBase = left(cFile,len(cFile) - 5)
+			cSrc = readText(cFolder + "/" + cFile)
+			aItems + [prettyName(cBase),firstComment(cSrc),"avalonia-" + cBase + ".png",cSrc,"cd samples/UsingDotNet/tests/packages/AvaloniaSamples  then  ring " + cFile]
+		next
+	but cKind = "avalonia-apps"
+		# the Avalonia applications: apps/<Name>/<Name>.ring
+		cFolder = rootFolder() + "/samples/UsingDotNet/tests/packages/AvaloniaSamples/apps"
+		aLoop6 = listNames(cFolder)
+		for cDir in aLoop6
+			cMain = cFolder + "/" + cDir + "/" + cDir + ".ring"
+			if fexists(cMain)
+				cSrc = readText(cMain)
+				aItems + [prettyName(cDir),firstComment(cSrc),"avalonia-app-" + cDir + ".png",cSrc,"cd samples/UsingDotNet/tests/packages/AvaloniaSamples/apps/" + cDir + "  then  ring " + cDir + ".ring"]
+			ok
+		next
 	else
 		aApps = windowApplications()
 		for aApp in aApps
@@ -406,7 +429,7 @@ func directiveHtml cCmd
 	ok
 	if hasPrefix(cCmd,"stats")
 		aStats = statsValues()
-		aCells = [["Namespaces",aStats[:namespaces]],["Wrapped classes",aStats[:classes]],["Forms samples",aStats[:forms]],["WPF samples",aStats[:wpf]],["Applications",aStats[:apps]],["Test files",aStats[:tests]]]
+		aCells = [["Namespaces",aStats[:namespaces]],["Wrapped classes",aStats[:classes]],["Forms samples",aStats[:forms]],["WPF samples",aStats[:wpf]],["Avalonia programs",aStats[:avalonia]],["Applications",aStats[:apps]],["Test files",aStats[:tests]]]
 		cCells = ""
 		for aCell in aCells
 			cCells += '<div class="stat"><b>' + aCell[2] + "</b><span>" + aCell[1] + "</span></div>"
@@ -619,7 +642,7 @@ func dropPrefixes cText
 	ok
 	return joinList(aOut,"")
 
-# the numbers of the home page: [:namespaces, :classes, :forms, :wpf, :apps, :tests]
+# the numbers of the home page: [:namespaces, :classes, :forms, :wpf, :avalonia, :apps, :tests]
 func statsValues
 
 	cGen = rootFolder() + "/libraries/dotnetlib/generated"
@@ -654,7 +677,7 @@ func statsValues
 			nTests++
 		ok
 	next
-	return [:namespaces = "" + nWith,:classes = thousands(nClasses),:forms = "" + countFiles("samples/UsingDotNet/Forms"),:wpf = "" + countFiles("samples/UsingDotNet/Wpf"),:apps = "" + nApps,:tests = "" + nTests]
+	return [:namespaces = "" + nWith,:classes = thousands(nClasses),:forms = "" + countFiles("samples/UsingDotNet/Forms"),:wpf = "" + countFiles("samples/UsingDotNet/Wpf"),:avalonia = "" + (galleryHtml("avalonia")[2] + galleryHtml("avalonia-apps")[2]),:apps = "" + nApps,:tests = "" + nTests]
 
 func countFiles cRel
 
