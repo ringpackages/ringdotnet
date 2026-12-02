@@ -1,7 +1,44 @@
-# The pages of the manual, in the order of the navigation: [file, title in the navigation, section]
-# (used by build.ring and makepdf.ring)
+# The documentation project of RingDotNet, built with ringdoc:
+#
+#     cd docs
+#     ringdoc build [--refresh]       the site
+#     ringdoc pdf                     the PDF
+#     ringdoc shoot                   the screenshots of the samples (Windows)
+#     ringdoc check                   links, files, outputs
+#
+# The parts that only RingDotNet needs (the numbers of the home page, the class reference from the .NET API) are in tools/ringdotnetdoc.ring.
 
-aDocPages = [
+aDocProject = [
+	:name = "RingDotNet",
+	:tagline = "for Ring",
+	:logo = ".N",
+	:description = "Use .NET classes and methods from Ring programs",
+	:footer = "RingDotNet — use .NET classes and methods from Ring programs. Screenshots and output on these pages come from the real samples.",
+	:source = "src",
+	:output = ".",
+	:root = "..",
+	:bin = "../bin",
+	:template = "tools/page.template",
+	:load = ["tools/apipages.ring","tools/tutorialshots.ring","tools/ringdotnetdoc.ring"],
+	:shotlist = "tutorialShots",
+	:directives = [ ["stats","statsHtml"] ],
+	:placeholders = "dotnetPlaceholders",
+	:prebuild = "dotnetPrebuild",
+	:errorsok = ["samples/UsingDotNet/tutorials/ch13_common_errors.ring"],
+	:pdffiles = "tools",
+	:pdffolders = [ ["api","Class reference: namespaces"] ],
+	:hide = ["dnPackItem","dnPack","dnUnpack","dnJoin","dnDispatchCallback","dnIsIdentifier","dnFolderOf","dnShow","dnTypeCached","dnCreate","dnWrapObject","dnLinq","dnCode","dnQuerySource","dnSelected","webWrapper","webPlain","wpfSelfTest","uiSelfTest"],
+	:galleries = [
+		[ :name = "forms", :folder = "samples/UsingDotNet/Forms", :prefix = "forms-", :run = "ring samples/UsingDotNet/Forms/{file}" ],
+		[ :name = "wpf", :folder = "samples/UsingDotNet/Wpf", :prefix = "wpf-", :run = "ring samples/UsingDotNet/Wpf/{file}" ],
+		[ :name = "avalonia", :folder = "samples/UsingDotNet/tests/packages/AvaloniaSamples", :skip = ["avalonia.ring"], :prefix = "avalonia-",
+		  :run = "cd samples/UsingDotNet/tests/packages/AvaloniaSamples  then  ring {file}" ],
+		[ :name = "avalonia-apps", :folder = "samples/UsingDotNet/tests/packages/AvaloniaSamples/apps", :layout = "folders", :prefix = "avalonia-app-",
+		  :run = "cd samples/UsingDotNet/tests/packages/AvaloniaSamples/apps/{folder}  then  ring {file}" ],
+		[ :name = "apps", :folder = "samples/UsingDotNet/applications", :layout = "folders", :skip = ["WebApi"], :needs = ['"System.Windows',"dnUseDesktop"], :prefix = "app-",
+		  :run = "cd samples/UsingDotNet/applications/{folder}  then  ring {file}" ]
+	],
+	:pages = [
 	["index","Overview","Start"],
 	["getting-started","Getting started","Start"],
 	["how-it-works","How it works","Start"],
@@ -202,6 +239,7 @@ aDocPages = [
 	["gallery-avalonia","Avalonia samples","More Packages"],
 	["gallery-avalonia-apps","Avalonia applications","More Packages"],
 	["reference","Function index","Reference"],
-	["api","Class reference","Reference"],
+	["api","Class reference","Reference","nosearch nopager"],
 	["ring-intro","Quick introduction to Ring","Appendix"]
+	]
 ]

@@ -54,7 +54,7 @@ oSB.Append(", Ring!")
 
 ## Building from source
 
-[Building.md](Building.md) has the steps: the C extension and the C# bridge, the generated classes, the tests, the package zip, and the documentation (HTML, PDF and screenshots, made by Ring programs in `docs/tools`).
+[Building.md](Building.md) has the steps: the C extension and the C# bridge, the generated classes, the tests, the package zip, and the documentation (HTML, PDF and screenshots, made with ringdoc, see `docs/docproject.ring` and `docs/tools`).
 
 ## License
 

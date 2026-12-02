@@ -75,18 +75,20 @@ It writes `extensions/ringdotnet.zip` from the files that git tracks. `setup.rin
 
 ## Building the documentation (HTML and PDF)
 
-The manual is written in Markdown in `docs/src/*.md`. The tools in `docs/tools` are plain Ring programs (no Python). Run them from the `docs/tools` folder (they load their helper files from it):
+The manual is written in Markdown in `docs/src/*.md` and built with [ringdoc](https://github.com/ringpackages/ringdoc) (`ringpm install ringdoc from ringpackages`). The project is described in `docs/docproject.ring`; the parts that only RingDotNet needs (the numbers of the home page, the class reference) are in `docs/tools/ringdotnetdoc.ring` and `docs/tools/apipages.ring`. Run `ringdoc` from the `docs` folder:
 
 ```
-cd docs/tools
+cd docs
 ```
 
-As in step 5, unset `RING_HOME`. `apipages.ring` reads JSON with Ring's standard `jsonlib` (which needs the `ringcjson` extension): a Ring built from source has both, a minimal build may not. On Linux the tools write the same files as on Windows, except that the line ends are LF (Windows writes CR LF). The example programs that the pages show (`{{output:...}}`) have their output kept in `docs/tools/output-cache`, so a normal build does not run them.
+As in step 5, unset `RING_HOME`. `apipages.ring` reads JSON with Ring's standard `jsonlib` (which needs the `ringcjson` extension): a Ring built from source has both, a minimal build may not. On Linux the tools write the same files as on Windows, except that the line ends are LF (Windows writes CR LF). The example programs that the pages show (`{{output:...}}`) have their output kept in `docs/.ringdoc-cache`, so a normal build does not run them.
 
 ### 7. Make the API data (only when the wrapped classes changed)
 
 ```
+cd tools
 ring dumpapi.ring
+cd ..
 ```
 
 It lists the wrapped classes of the generated library, asks .NET (by reflection) for the API of each one and writes `docs/tools/api-data/types.txt` and `api.jsonl`. This is the only documentation tool that uses RingDotNet, so `ringdotnet/bin` must be on `PATH`. Run it after step 4 and before step 8.
@@ -94,50 +96,50 @@ It lists the wrapped classes of the generated library, asks .NET (by reflection)
 ### 8. Build the HTML pages
 
 ```
-ring build.ring
+ringdoc build
 ```
 
-It turns `docs/src/*.md` into `docs/*.html`, makes the gallery pages from the samples, builds the class reference (one page per namespace, `docs/api/*.html`, from `apipages.ring`) and writes the search index `docs/assets/search-index.js`. It takes about 25 seconds.
+It turns `docs/src/*.md` into `docs/*.html`, makes the gallery pages from the samples, builds the class reference (one page per namespace, `docs/api/*.html`, from `apipages.ring`) and writes the search index `docs/assets/search-index.js`. It takes about 40 seconds.
 
-Options:
+Option:
 
-- `--no-api`: leave out the class reference (about 5 seconds, for writing the pages).
-- `--refresh`: run every example program again and replace the cache in `docs/tools/output-cache` (do it when the library changed; `ringdotnet/bin` must be on `PATH`).
+- `--refresh`: run every example program again and replace the cache in `docs/.ringdoc-cache` (do it when the library changed; `ringdotnet/bin` must be on `PATH`).
+
+`ringdoc check` builds the pages again and checks the links, the images and the output of the programs.
 
 ### 9. Make the PDF (optional)
 
 ```
-ring makepdf.ring
+ringdoc pdf
 ```
 
-It joins all the pages, in the order of the navigation (`docpages.ring`), into `docs/pdf/RingDotNet-documentation.html` and prints it with headless Chrome or Edge to `docs/pdf/RingDotNet-documentation.pdf`. The links between pages become links inside the PDF, and the PDF has bookmarks. Chrome or Edge must be installed (the paths it tries are listed at the top of `makepdf.ring`).
+It joins all the pages, in the order of the navigation, into `docs/pdf/RingDotNet-documentation.html` and prints it with headless Chrome or Edge to `docs/pdf/RingDotNet-documentation.pdf`, with the class reference (one part for each namespace) at the end. The links between pages become links inside the PDF, and the PDF has bookmarks. Chrome or Edge must be installed.
 
-Options:
+Option:
 
-- `--no-api`: the manual without the class reference (the reference is thousands of pages in print).
 - `--html-only`: write the joined HTML file only, no PDF.
 
 ### The files of the tools
 
 | File | What it has |
 |------|-------------|
-| `doclib.ring` | Helpers: text files, escaping, strings, JSON text, base64, templates |
-| `mdlib.ring` | The Markdown converter and the highlighting of code blocks |
-| `docpages.ring` | The list of the pages of the manual, in the order of the navigation |
-| `page.template`, `pdfdoc.template`, `pdf.css` | The HTML of a page, and of the one document for the PDF |
+| `../docproject.ring` | The project of ringdoc: the pages of the manual in the order of the navigation, the galleries, the PDF |
+| `ringdotnetdoc.ring` | The numbers of the home page (`{{stats}}`), the page counts, the tutorial screenshots |
 | `apipages.ring` | The class reference |
-| `shootlib.ring`, `shoot*.ring`, `tutorialshots.ring` | The screenshots (ring-cffi) |
-| `bracify.ring`, `booleans.ring` | Tools for editing Ring samples: turn runs of `oVar.Member = value` into brace blocks, and write `True`/`False` for logical values (`ring bracify.ring [--dry] file ...`) |
+| `page.template`, `cover.svg`, `ring-logo.png` | The HTML of a page, and the cover of the PDF |
+| `tutorialshots.ring` | The list of the tutorial screenshots |
+| `dumpapi.ring` | The API data of the wrapped classes |
+| `doclib.ring`, `bracify.ring`, `booleans.ring` | Tools for editing Ring samples: turn runs of `oVar.Member = value` into brace blocks, and write `True`/`False` for logical values (`ring bracify.ring [--dry] file ...`) |
 
 ### Screenshots (only when a window sample or tutorial changed)
 
-The pictures in `docs/img/shots` are made by running the GUI programs and capturing their windows (Windows only). The tools call the Windows API with [ring-cffi](https://github.com/ysdragon/ring-cffi), so install it once: `ringpm install ring-cffi from ysdragon`.
+The pictures in `docs/img/shots` are made by running the GUI programs and capturing their windows (Windows only). `ringdoc shoot` calls the Windows API with [ring-cffi](https://github.com/ysdragon/ring-cffi), so install it once: `ringpm install ring-cffi from ysdragon`.
 
 ```
-cd docs/tools
-ring shoot_all.ring [forms] [wpf] [apps]        # samples and applications
-ring shoot_tutorials.ring [shot name ...]       # tutorial programs
-ring shoot.ring <folder> <program.ring> <out.png> [delay ms] [arguments]   # one program
+cd docs
+ringdoc shoot [forms] [wpf] [apps] [avalonia] [avalonia-apps]     # samples and applications (no name: all)
+ringdoc shoot tutorials                                          # tutorial programs (or shot names such as g01c)
+ringdoc shoot --missing                                          # only the pictures that do not exist
 ```
 
-`shootlib.ring` does the work (start the program, find its window, copy it with `PrintWindow`, crop it to the frame, write the PNG with GDI+); `tutorialshots.ring` lists the tutorial shots. The tool puts `ringdotnet/bin` first in `PATH` for the program it starts.
+ringdoc does the work (start the program, find its window, copy it with `PrintWindow`, crop it to the frame, write the PNG with GDI+); `tutorialshots.ring` lists the tutorial shots. The tool puts `ringdotnet/bin` first in `PATH` for the program it starts.

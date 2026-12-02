@@ -1,7 +1,7 @@
 # The class reference: one page per wrapped namespace (docs/api/<namespace>.html) and the index page (docs/api.html).
 #
 # Data: docs/tools/api-data/api.jsonl (made by dumpapi.ring: the .NET API of every class) and the generated Ring classes (libraries/dotnetlib/generated),
-# which say how each member is called from Ring. Used by build.ring.
+# which say how each member is called from Ring. Loaded by ringdotnetdoc.ring (the :load of docproject.ring).
 
 load "jsonlib.ring"
 
@@ -913,7 +913,7 @@ func byFull cFull
 # [the number of classes, the number of namespaces]
 func buildApiPages cDocs
 
-	loadApi(hereFolder() + "/api-data/api.jsonl")
+	loadApi(hereFolder() + "/tools/api-data/api.jsonl")
 	if not direxists(cDocs + "/api")
 		makeFolder(cDocs + "/api")
 	ok
@@ -994,6 +994,6 @@ func buildApiPages cDocs
 	cBody += '<li><code>callMethod("Name",[p1,p2])</code>: the .NET name is one that every object already has in Ring (<code>Release</code>, <code>IsNull</code>, <code>New</code>, <code>ToList</code>...), so the method is called with <code>callMethod</code>.</li>'
 	cBody += "<li>A name with <code>@</code> (<code>@Next</code>) is a .NET name that is a Ring keyword.</li></ul>"
 	cBody += '<div class="tablewrap"><table><thead><tr><th>Namespace</th><th>Types</th><th>Assembly</th></tr></thead><tbody>' + cRows + "</tbody></table></div>"
-	writeText(cDocs + "/api.html",pageHtml("api","Class reference","",cBody,"api","",true,"Class reference"))
+	writeText(cDocs + "/src/api.html",cBody)
 	writeText(cDocs + "/assets/api-index.js","window.API_INDEX = [" + joinList(aIndexItems,",") + "];")
 	return [nTotal,len(aNsRows)]

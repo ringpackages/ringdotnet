@@ -62,7 +62,7 @@ ing\marketing\graphics	hering.jpg, enlarged in ring-logo.png) on a white card --
   <rect x="42" y="66" width="136" height="80" rx="9" fill="#0b0827" fill-opacity="0.55" filter="url(#shadow)"/>
   <rect x="38" y="60" width="136" height="80" rx="9" fill="#00c2d4" fill-opacity="0.35" filter="url(#glowblur)"/>
   <rect x="40" y="62" width="130" height="76" rx="8" fill="#ffffff"/>
-  <image x="50" y="67" width="110" height="57" href="@RINGLOGO@" preserveAspectRatio="xMidYMid meet"/>
+  <image x="50" y="67" width="110" height="57" href="@IMAGE:ring-logo.png@" preserveAspectRatio="xMidYMid meet"/>
 
   <!-- title block -->
   <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">

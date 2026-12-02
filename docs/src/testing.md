@@ -414,16 +414,16 @@ With `--selftest`, `uiRun` loads that file, shows the form, runs `selfTest()` on
 
 ## Making the screenshots
 
-The screenshots in this documentation are made by Ring programs in `docs/tools`: `shoot_all.ring` (the samples and the applications) and `shoot_tutorials.ring` (the tutorial programs). Each one starts a program, waits for its window, captures it with `PrintWindow`, crops it to the frame that Windows draws, saves a PNG and closes the program. The Windows API is called with [ring-cffi](https://github.com/ysdragon/ring-cffi), so install it once, then run the tools from the `docs/tools` folder (Windows only):
+The screenshots in this documentation are made by `ringdoc shoot` (the documentation tool [ringdoc](https://github.com/ringpackages/ringdoc)) for the samples and the applications, and for the tutorial programs (listed in `docs/tools/tutorialshots.ring`). It starts a program, waits for its window, captures it with `PrintWindow`, crops it to the frame that Windows draws, saves a PNG and closes the program. The Windows API is called with [ring-cffi](https://github.com/ysdragon/ring-cffi), so install it once, then run the tool from the `docs` folder (Windows only):
 
 ```
 ringpm install ring-cffi from ysdragon
-cd docs/tools
-ring shoot_all.ring forms
-ring shoot_tutorials.ring g01c
+cd docs
+ringdoc shoot forms
+ringdoc shoot g01c
 ```
 
-`shoot_all.ring` takes the kinds to photograph (`forms`, `wpf`, `apps`; no name means all three) and `shoot_tutorials.ring` takes shot names (no name means every shot). A tutorial shot can run a few lines of Ring in a temporary copy of the program just before its window is shown, to put it in a later state: they are listed in `tutorialshots.ring`.
+`ringdoc shoot` takes the galleries to photograph (`forms`, `wpf`, `apps`, `avalonia`, `avalonia-apps`; no name means all of them), the group `tutorials` or shot names. A tutorial shot can run a few lines of Ring in a temporary copy of the program just before its window is shown, to put it in a later state.
 
 ## Where to go next
 

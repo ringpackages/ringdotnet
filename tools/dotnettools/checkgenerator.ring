@@ -17,7 +17,7 @@
 #   5. A few package tests whose classes are made again by the generator now (fluent calls in callbacks, generic pipelines, properties named like Ring
 #      words, generic extension methods). The cache of a package is made again when the generator, the bridge or the library changed.
 #   6. The number of public types that have no class (auditcoverage.ring) against tools/dotnettools/coverage-baseline.txt: it must not grow.
-#   7. The documentation is made again (docs/tools/dumpapi.ring and build.ring) and the generated files that differ from the last commit are counted:
+#   7. The documentation is made again (docs/tools/dumpapi.ring and ringdoc build) and the generated files that differ from the last commit are counted:
 #      a change of the classes changes the class reference, and those files belong to the same commit.
 # The exit code is not set by Ring: the last line says how many checks failed.
 #
@@ -313,7 +313,7 @@ func checkDocs
 		return false
 	ok
 	report("the documentation: the API data",true,lastText(aRun[1]))
-	aRun = runIn(cDocsTools,'"' + cRing + '" build.ring')
+	aRun = runIn(cRoot + "/docs","ringdoc build")
 	if substr(aRun[1],"built ") = 0 or hasError(aRun[1])
 		report("the documentation: the pages",false,firstLine(aRun[1]))
 		return false
