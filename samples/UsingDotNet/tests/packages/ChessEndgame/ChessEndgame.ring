@@ -57,6 +57,7 @@ oStatNote = ""
 oModelList = ""
 oProgress = ""
 oModelNote = ""
+gModelNote = ""          # the text of the log of the models (oModelNote shows it with Windows line breaks)
 
 chessSetup()
 oMl = chessContext(1)
@@ -625,8 +626,11 @@ func buildModels oPage
 	oProgress.Location = new Point(10,394)
 	oProgress.Size = new Size(960,22)
 	oPage.Controls.Add(oProgress)
-	oModelNote = uiLabel(oPage,"",10,424,960,160)
-	oModelNote.Text = "The models learn from 70 percent of the positions and are tested on the other 30 percent that they have not seen. Accuracy is the share of the test positions whose result is exactly right; within 1 move also accepts a win that is one move off." + nl + nl + "Training all the algorithms takes about a minute."
+	oModelNote = uiMemo(oPage,10,424,960,160)
+	oModelNote.ReadOnly = 1
+	oModelNote.WordWrap = 1
+	oModelNote.ScrollBars = "Vertical"
+	setNote("The models learn from 70 percent of the positions and are tested on the other 30 percent that they have not seen. Accuracy is the share of the test positions whose result is exactly right; within 1 move also accepts a win that is one move off." + nl + nl + "Training all the algorithms takes about a minute.")
 
 func showModels
 
@@ -646,10 +650,10 @@ func showModels
 func trainModels lQuick
 
 	oProgress.Value = 0
-	oModelNote.Text = "Splitting the positions: 70 percent to train, 30 percent to test ..."
+	setNote("Splitting the positions: 70 percent to train, 30 percent to test ...")
 	new Application().DoEvents()
 	aCounts = chessSplit(lQuick)
-	oModelNote.Text = "" + aCounts[1] + " positions to train, " + aCounts[2] + " to test." + nl
+	setNote("" + aCounts[1] + " positions to train, " + aCounts[2] + " to test." + nl)
 	aResults = chessTrainAll(oMl,lQuick,"trained")
 	gModels = chessModels()
 	gLoaded = [:none = 0]
@@ -657,13 +661,13 @@ func trainModels lQuick
 	fillModelBox()
 	showPosition()
 	oProgress.Value = 100
-	oModelNote.Text += nl + "Done: the best model is " + aResults[1][3][2] + " [" + aResults[1][3][3] + "], " + chessPercent(aResults[1][1]) + " of the test positions."
+	addNote(nl + "Done: the best model is " + aResults[1][3][2] + " [" + aResults[1][3][3] + "], " + chessPercent(aResults[1][1]) + " of the test positions.")
 
 # the progress after each algorithm (called by chessTrainAll)
 func trained nAlgorithm, nAlgorithms, aAlgorithm, nExact, nNear, nSeconds
 
 	oProgress.Value = floor(nAlgorithm / nAlgorithms * 100)
-	oModelNote.Text += aAlgorithm[2] + " [" + aAlgorithm[3] + "]: " + chessPercent(nExact) + " (" + (floor(nSeconds * 10) / 10) + " seconds)" + nl
+	addNote(aAlgorithm[2] + " [" + aAlgorithm[3] + "]: " + chessPercent(nExact) + " (" + (floor(nSeconds * 10) / 10) + " seconds)" + nl)
 	oStatusText.Text = "Trained " + nAlgorithm + " of " + nAlgorithms
 	new Application().DoEvents()
 
@@ -671,15 +675,15 @@ func trained nAlgorithm, nAlgorithms, aAlgorithm, nExact, nNear, nSeconds
 func testSelected
 
 	if oModelList.SelectedIndices.Count = 0
-		oModelNote.Text = "Select a model of the list first."
+		setNote("Select a model of the list first.")
 		return
 	ok
 	if not fexists("data/test.csv")
-		oModelNote.Text = "There are no test positions yet: train the models first."
+		setNote("There are no test positions yet: train the models first.")
 		return
 	ok
 	aModel = gModels[oModelList.SelectedIndices.Item(0) + 1]
-	oModelNote.Text = "Testing " + aModel[2] + " [" + aModel[3] + "] ..."
+	setNote("Testing " + aModel[2] + " [" + aModel[3] + "] ...")
 	new Application().DoEvents()
 	oModel = chessLoadModel(oMl,aModel)
 	oTest = chessLoad(oMl,"data/test.csv")
@@ -697,4 +701,17 @@ func testSelected
 			ok
 		ok
 	next
-	oModelNote.Text = aModel[2] + " [" + aModel[3] + "] on " + nTotal + " test positions:" + nl + "exactly right: " + chessPercent(aAccuracy[1]) + nl + "within 1 move: " + chessPercent(aAccuracy[2]) + nl + "draws found: " + nFound + " of " + nDraws
+	setNote(aModel[2] + " [" + aModel[3] + "] on " + nTotal + " test positions:" + nl + "exactly right: " + chessPercent(aAccuracy[1]) + nl + "within 1 move: " + chessPercent(aAccuracy[2]) + nl + "draws found: " + nFound + " of " + nDraws)
+
+# the log of the models: a read only text box with a scroll bar that shows the end of the text (a text box breaks lines at CR LF)
+func setNote cText
+
+	gModelNote = cText
+	oModelNote.Text = substr(gModelNote,nl,char(13) + nl)
+	oModelNote.SelectionStart = len(oModelNote.Text)
+	oModelNote.ScrollToCaret()
+
+# add text to the log of the models
+func addNote cText
+
+	setNote(gModelNote + cText)
