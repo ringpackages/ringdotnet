@@ -16,4 +16,4 @@ Run the programs from this folder (the first run downloads ML.NET from nuget.org
 The files: `chesslib.ring` (getting ML.NET, the split, the features, the algorithms), `ChessEndgame.csproj` (the packages), `data/chess.csv` (the data).
 `train.ring` makes `data/train.csv`, `data/test.csv` and `models/`.
 
-The page [Machine learning: the chess end game](../../../../../docs/ml-chess.html) of the documentation explains it.
+The page [Machine learning: the chess end game](https://ringpackages.github.io/ringdotnet/ml-chess.html) of the documentation explains it.
