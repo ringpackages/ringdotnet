@@ -285,6 +285,18 @@ func chessSay cResult
 	ok
 	return "white wins in " + nMoves + " moves"
 
+# The result in a few characters: "draw", "1 move" or "6 moves"
+func chessShort cResult
+
+	if cResult = "draw"
+		return "draw"
+	ok
+	nMoves = chessDepth(cResult)
+	if nMoves = 1
+		return "1 move"
+	ok
+	return "" + nMoves + " moves"
+
 # The accuracy of the answers of a model: how many are exactly right, and how many are wrong by one move at most (a draw is only right when it is a draw).
 # aActual and aPredicted are the lists of the results as texts.
 func chessAccuracy aActual, aPredicted

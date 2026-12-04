@@ -204,9 +204,9 @@ func buildPlay oPage
 		FullRowSelect = True
 		GridLines = True
 	}
-	oAll.Columns.Add([ :text = "Model", :width = 250 ])
-	oAll.Columns.Add([ :text = "Answer", :width = 140 ])
-	oAll.Columns.Add([ :text = "Right", :width = 70 ])
+	oAll.Columns.Add([ :text = "Model", :width = 320 ])
+	oAll.Columns.Add([ :text = "Answer", :width = 80 ])
+	oAll.Columns.Add([ :text = "Right", :width = 55 ])
 	oPage.Controls.Add(oAll)
 
 # the way the board is drawn: the squares, the names of the files and the ranks, the pieces, and the piece that is dragged on top
@@ -430,7 +430,7 @@ func askAll
 			ok
 		ok
 		oItem = new ListViewItem().@New([ :text = gModels[nModel][2] + " [" + gModels[nModel][3] + "]" ])
-		oItem.SubItems.Add(chessSay(cAnswer))
+		oItem.SubItems.Add(chessShort(cAnswer))
 		oItem.SubItems.Add(cRight)
 		oAll.Items.Add(oItem)
 	next
