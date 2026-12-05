@@ -1,4 +1,5 @@
 # Installing the package = extracting one zip file into the Ring folder (faster than copying thousands of files)
+load "stdlibcore.ring"
 load "ziplib.ring"
 
 func main
