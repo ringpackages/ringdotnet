@@ -46,6 +46,14 @@ cd ring/extensions/ringdotnet
 sh buildgcc.sh          # Linux (macOS: sh buildclang.sh); writes libring_dotnet.so to ring/lib
 ```
 
+Ring finds its extension libraries through the folders that the system searches for libraries: `install.sh` of Ring links `libring.so` and the other libraries of Ring into `/usr/lib`. A library that you build later is not there, so run the `install.sh` of the extension, which does the same for `libring_dotnet.so` (`/usr/lib` and `/usr/lib64`; on macOS `libring_dotnet.dylib` in the Homebrew `lib` folder). Otherwise `loadlib` fails with `Runtime Error in loading the dynamic library`:
+
+```bash
+sh install.sh
+```
+
+Or add the `ring/lib` folder to the search path of the libraries: `export LD_LIBRARY_PATH=$HOME/ring/lib:$LD_LIBRARY_PATH` (`DYLD_LIBRARY_PATH` on macOS), using the path of your Ring folder.
+
 The build needs the Ring headers and library (`ring/language/include` and `ring/lib`). Install the .NET **runtime** (not only the SDK), and for the web programs also the ASP.NET Core runtime (see below). The .NET **SDK** is needed only to build a project: the packages of the package lessons (`dotnet publish`) and your own C# libraries. If `dotnet` is not in the usual place, set `DOTNET_ROOT`. The extension finds the managed files in `ring/bin` when they are not next to the library. Windows Forms and WPF programs need Windows; everything else (text, files, collections, JSON, XML, HTTP, sockets, tasks, databases with Entity Framework and SQLite, the web server) runs the same way.
 
 To install .NET on Ubuntu, use the packages of the system. First add the .NET backports repository, so that apt finds the .NET 9 packages:

@@ -165,10 +165,15 @@ static int ringdotnet_modulefolder ( char *cFolder, size_t nSize )
 	}
 #else
 	Dl_info oInfo ;
+	char cReal[4096] ;
 	if ( ! dladdr((void *) ringdotnet_modulefolder,&oInfo) || ! oInfo.dli_fname ) {
 		return 0 ;
 	}
 	DnCat(cFolder,nSize,oInfo.dli_fname,NULL);
+	/* The library can be a link (install.sh links it into the folder of the system libraries): the bridge is next to the real file */
+	if ( realpath(oInfo.dli_fname,cReal) ) {
+		DnCat(cFolder,nSize,cReal,NULL);
+	}
 #endif
 	p = strrchr(cFolder,'/');
 	p2 = strrchr(cFolder,'\\');
