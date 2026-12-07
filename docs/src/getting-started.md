@@ -48,7 +48,15 @@ sh buildgcc.sh          # Linux (macOS: sh buildclang.sh); writes libring_dotnet
 
 The build needs the Ring headers and library (`ring/language/include` and `ring/lib`). Install the .NET **runtime** (not only the SDK), and for the web programs also the ASP.NET Core runtime (see below). The .NET **SDK** is needed only to build a project: the packages of the package lessons (`dotnet publish`) and your own C# libraries. If `dotnet` is not in the usual place, set `DOTNET_ROOT`. The extension finds the managed files in `ring/bin` when they are not next to the library. Windows Forms and WPF programs need Windows; everything else (text, files, collections, JSON, XML, HTTP, sockets, tasks, databases with Entity Framework and SQLite, the web server) runs the same way.
 
-To install .NET on Ubuntu, use the packages of the system (Ubuntu 24.04 has .NET 8 and 9):
+To install .NET on Ubuntu, use the packages of the system. First add the .NET backports repository, so that apt finds the .NET 9 packages:
+
+```bash
+sudo apt update && sudo apt install -y software-properties-common
+sudo add-apt-repository ppa:dotnet/backports
+sudo apt update
+```
+
+Then install the runtimes (and the SDK only to build projects):
 
 ```bash
 sudo apt install dotnet-runtime-9.0 aspnetcore-runtime-9.0     # the runtimes
