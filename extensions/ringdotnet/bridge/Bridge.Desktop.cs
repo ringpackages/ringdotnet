@@ -91,7 +91,7 @@ namespace RingDotNet
 				{
 					int vk = char.ToUpperInvariant(c);
 					PostMessage(hwnd, WM_KEYDOWN, (IntPtr)vk, (IntPtr)1);
-					PostMessage(hwnd, WM_KEYUP, (IntPtr)vk, (IntPtr)(1L | (1L << 30) | (1L << 31)));
+					PostMessage(hwnd, WM_KEYUP, (IntPtr)vk, unchecked((IntPtr)(1L | (1L << 30) | (1L << 31))));
 				}
 				else
 				{
