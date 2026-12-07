@@ -46,7 +46,23 @@ cd ring/extensions/ringdotnet
 sh buildgcc.sh          # Linux (macOS: sh buildclang.sh); writes libring_dotnet.so to ring/lib
 ```
 
-The build needs the Ring headers and library (`ring/language/include` and `ring/lib`). Install the .NET **runtime** (not only the SDK) with the packages of your system or with the `dotnet-install` script, and for the web programs also the ASP.NET Core runtime. The .NET **SDK** is needed only to build a project: the packages of the package lessons (`dotnet publish`) and your own C# libraries. If `dotnet` is not in the usual place, set `DOTNET_ROOT`. The extension finds the managed files in `ring/bin` when they are not next to the library. Windows Forms and WPF programs need Windows; everything else (text, files, collections, JSON, XML, HTTP, sockets, tasks, databases with Entity Framework and SQLite, the web server) runs the same way.
+The build needs the Ring headers and library (`ring/language/include` and `ring/lib`). Install the .NET **runtime** (not only the SDK), and for the web programs also the ASP.NET Core runtime (see below). The .NET **SDK** is needed only to build a project: the packages of the package lessons (`dotnet publish`) and your own C# libraries. If `dotnet` is not in the usual place, set `DOTNET_ROOT`. The extension finds the managed files in `ring/bin` when they are not next to the library. Windows Forms and WPF programs need Windows; everything else (text, files, collections, JSON, XML, HTTP, sockets, tasks, databases with Entity Framework and SQLite, the web server) runs the same way.
+
+To install .NET on Ubuntu, use the packages of the system (Ubuntu 24.04 has .NET 8 and 9):
+
+```bash
+sudo apt install dotnet-runtime-9.0 aspnetcore-runtime-9.0     # the runtimes
+sudo apt install dotnet-sdk-9.0                                # the SDK, only to build projects
+```
+
+Or use the `dotnet-install.sh` script of Microsoft, which is **not part of this package**: download it from [dot.net/v1/dotnet-install.sh](https://dot.net/v1/dotnet-install.sh) and run it for each runtime that you need. It installs in `~/.dotnet`, so set `DOTNET_ROOT` to that folder:
+
+```bash
+sh dotnet-install.sh --channel 9.0 --runtime dotnet            # the runtime
+sh dotnet-install.sh --channel 9.0 --runtime aspnetcore        # for the web programs
+sh dotnet-install.sh --channel 9.0                             # the SDK, only to build projects
+export DOTNET_ROOT=$HOME/.dotnet
+```
 
 ## Your first program
 

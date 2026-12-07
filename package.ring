@@ -5,11 +5,11 @@ aPackageInfo = [
 	:developer = "Mahmoud Fayed",
 	:email = "msfclipper@yahoo.com",
 	:license = "MIT License",
-	:version = "1.0.68",
+	:version = "1.0.69",
 	:ringversion = "1.28",
 	:versions = 	[
 		[
-			:version = "1.0.68",
+			:version = "1.0.69",
 			:branch = "master"
 		]
 	],
